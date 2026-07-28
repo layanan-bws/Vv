@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id-ID">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>Admin - Toko Mama Gigi</title>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+html{transform:scale(0.97);transform-origin:top left;width:105.3%;height:105.3%;overflow:hidden;margin:0!important;padding:0!important}
+body{background:#e5ddd5;margin:0!important;padding:0!important;width:100vw!important;height:100vh!important;overflow:hidden}
+.form-login{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;padding:20px;border-radius:8px;box-shadow:0 0 15px rgba(0,0,0,.25);width:90%;max-width:320px;z-index:999;margin:0!important}
+.form-login h3{text-align:center;margin-bottom:12px;font-size:16px}
+.form-login input{width:100%;padding:9px;margin:6px 0;border:1px solid #ddd;border-radius:4px;outline:none;font-size:14px}
+.simpan-data{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:12px;color:#666}
+.form-login button{width:100%;padding:9px;margin-top:6px;border:none;border-radius:4px;cursor:pointer;font-size:14px}
+.tombol-masuk{background:#075e54;color:#fff;font-weight:bold}
+.tombol-kembali{background:#ddd}
+.kotak-admin{display:none;position:fixed;top:0;left:0;width:100vw!important;height:100vh!important;background:#e5ddd5;flex-direction:column;margin:0!important;padding:0!important}
+.kotak-admin.aktif{display:flex}
+.header-admin{background:#075e54;color:#fff;padding:8px 10px;display:flex;flex-direction:column;gap:4px;flex-shrink:0;width:100%;margin:0}
+.judul-atas{width:100%;font-size:14px;font-weight:normal}
+.baris-status{display:flex;align-items:center;gap:8px;font-size:10px;opacity:.9}
+.sedang-mengetik{color:#fff;font-style:italic;display:none;font-size:10px;padding-left:16px;margin-top:2px}
+.kelompok-tombol{display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;width:100%}
+.kelompok-tombol button{border:none;padding:5px 8px;border-radius:4px;cursor:pointer;font-size:11px;white-space:nowrap;flex-shrink:0;color:#fff;position:relative}
+.tombol-kotakmasuk{background:#165DFF}
+.tombol-profil{background:#ff9500}
+.tombol-riwayat{background:#9c27b0}
+.tombol-keluar{background:#ff3b30;margin-left:auto}
+.angka-baru{position:absolute;top:-4px;right:-4px;background:#ff3b30;color:#fff;border-radius:50%;width:16px;height:16px;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.area-pesan{flex:1;padding:8px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin:0;width:100%}
+.pesan-admin{background:#dcf8c6;padding:6px 10px;border-radius:12px 0 12px 12px;margin-left:auto;max-width:85%}
+.pesan-member{background:#fff;padding:6px 10px;border-radius:12px 12px 12px 0;margin-right:auto;max-width:85%}
+.pesan-gambar,.pesan-video{border-radius:6px;margin-bottom:3px;max-width:100%}
+.waktu-pesan{font-size:9px;color:#888;text-align:right;margin-top:2px}
+.pesan-admin a,.pesan-member a{color:#075e54;text-decoration:underline;word-break:break-all}
+.kirim-pesan{display:flex;align-items:center;padding:6px 8px;border-top:1px solid #ddd;gap:6px;background:#f0f2f5;position:relative;flex-shrink:0;width:100%;margin:0;margin-bottom:10%}
+.btn-tambah{background:transparent;border:none;font-size:20px;cursor:pointer;padding:4px;z-index:20;flex-shrink:0}
+.menu-pilihan{position:absolute;bottom:100%;left:8px;background:#fff;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.15);padding:6px 0;display:none;z-index:999;min-width:130px}
+.menu-pilihan.aktif{display:block}
+.menu-pilihan button{width:100%;border:none;background:none;padding:6px 10px;text-align:left;cursor:pointer;font-size:13px;color:#333}
+.kirim-pesan input{flex:1;padding:7px 10px;border:none;border-radius:18px;outline:none;font-size:13px}
+.btn-kirim{background:#25d366;color:#fff;border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
+.daftar-kotak,.profil-kotak,.riwayat-kotak{display:none;position:fixed;top:0;left:0;width:100%!important;height:100%;background:rgba(0,0,0,.4);justify-content:center;align-items:center;z-index:998;padding:10px;margin:0!important}
+.daftar-kotak.aktif,.profil-kotak.aktif,.riwayat-kotak.aktif{display:flex}
+.isi-daftar,.isi-profil,.isi-riwayat{background:#fff;width:100%!important;max-width:100%!important;border-radius:8px;padding:10px;max-height:90vh;overflow-y:auto;margin:0!important}
+.isi-daftar h3,.isi-profil h3,.isi-riwayat h3{margin-bottom:8px;font-size:14px}
+.isi-member{padding:7px 5px;border-bottom:1px solid #eee;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.isi-member:hover{background:#f5f9ff}
+.nama-member{font-size:12px}
+.id-member{font-size:9px;color:#888;margin-top:1px}
+.ket-online{color:#25d366;font-size:10px;flex-shrink:0}
+.ket-terakhir{color:#888;font-size:9px;flex-shrink:0}
+.tombol-tutupdaftar,.btn-simpannama,.btn-tutupprofil,.btn-tutupriwayat{width:100%;padding:7px;margin-top:8px;border:none;border-radius:4px;cursor:pointer;font-size:13px}
+.tombol-tutupdaftar,.btn-tutupprofil,.btn-tutupriwayat{background:#ddd}
+.btn-simpannama{background:#075e54;color:#fff}
+.input-nama{width:100%;padding:7px;margin:6px 0;border:1px solid #ddd;border-radius:4px;font-size:13px}
+.grup-riwayat{margin-bottom:10px;border-bottom:1px solid #eee;padding-bottom:6px}
+.judul-riwayat{font-weight:bold;margin-bottom:3px;color:#333;font-size:12px}
+.item-riwayat{padding:3px 0;font-size:11px;border-bottom:1px solid #f5f5f5}
+</style>
+</head>
+<body>
+<div class="form-login" id="formLogin">
+<h3>🔐 Masuk Admin</h3>
+<input type="text" id="idAdmin" placeholder="ID Admin">
+<input type="password" id="passAdmin" placeholder="Kata Sandi">
+<div class="simpan-data"><input type="checkbox" id="simpanAkun" checked><label for="simpanAkun">Simpan akun di perangkat</label></div>
+<button class="tombol-masuk" onclick="cekMasuk()">Masuk</button>
+<button class="tombol-kembali" onclick="window.location.href='index.html'">Kembali ke Halaman Utama</button>
+</div>
+<div class="kotak-admin" id="kotakAdmin">
+<div class="header-admin">
+<div class="judul-atas">HALAMAN ADMIN <span id="namaPilih">- Belum memilih member</span></div>
+<div class="baris-status"><span id="statusMember"></span></div>
+<span class="sedang-mengetik" id="sedangMengetikMember">Member sedang mengetik...</span>
+<span class="sedang-mengetik" id="adminSedangMengetik">Admin sedang mengetik...</span>
+<div class="kelompok-tombol">
+<button class="tombol-kotakmasuk" onclick="bukaDaftar()">📩 Kotak Masuk <span class="angka-baru" id="jmlBaru">0</span></button>
+<button class="tombol-profil" onclick="bukaProfil()">👤 Profil</button>
+<button class="tombol-riwayat" onclick="bukaRiwayat()">📜 Riwayat</button>
+<button class="tombol-keluar" onclick="keluar()">🚪 Keluar</button>
+</div>
+</div>
+<div class="area-pesan" id="areaPesan"><div style="text-align:center;color:#666;padding:8px;font-size:13px">Silakan pilih member dari Kotak Masuk</div></div>
+<div class="kirim-pesan">
+<button class="btn-tambah" onclick="event.stopPropagation();document.getElementById('menuAdmin').classList.toggle('aktif')">➕</button>
+<div class="menu-pilihan" id="menuAdmin">
+<button onclick="document.getElementById('inputGaleri').click()">📂 Pilih Galeri</button>
+<button onclick="document.getElementById('inputKamera').click()">📷 Ambil Foto</button>
+<button onclick="document.getElementById('inputVideo').click()">🎥 Rekam Video</button>
+</div>
+<input type="file" id="inputGaleri" accept="image/*,video/*" hidden>
+<input type="file" id="inputKamera" accept="image/*" capture="environment" hidden>
+<input type="file" id="inputVideo" accept="video/*" capture="environment" hidden>
+<input type="text" id="inputBalasan" placeholder="Ketik balasan..." onkeydown="lagiMengetikAdmin()" onkeyup="berhentiMengetikAdmin()" onkeypress="jikaEnter(event)">
+<button class="btn-kirim" onclick="kirimBalasan()">➤</button>
+</div>
+</div>
+<div class="daftar-kotak" id="daftarKotak"><div class="isi-daftar"><h3>Daftar Pesan Masuk Member</h3><div id="listMember"></div><button class="tombol-tutupdaftar" onclick="tutupDaftar()">Tutup</button></div></div>
+<div class="profil-kotak" id="profilKotak"><div class="isi-profil"><h3>👤 Profil Member</h3><div><label style="font-size:13px">Nama Member:</label><input type="text" id="ubahNamaMember" class="input-nama" placeholder="Masukkan nama baru"></div><button class="btn-simpannama" onclick="simpanNama()">💾 Simpan Nama</button><button class="btn-tutupprofil" onclick="tutupProfil()">Tutup</button></div></div>
+<div class="riwayat-kotak" id="riwayatKotak"><div class="isi-riwayat"><h3>📜 Semua Riwayat Percakapan</h3><div id="isiRiwayat"></div><button class="btn-tutupriwayat" onclick="tutupRiwayat()">Tutup</button></div></div>
+
+<script>
+const firebaseConfig={apiKey:"AIzaSyDu33b6e_3zse0_V7DuYHom3IAJCnQwNmQ",authDomain:"inatun.firebaseapp.com",databaseURL:"https://inatun-default-rtdb.asia-southeast1.firebasedatabase.app/",projectId:"inatun",storageBucket:"inatun.firebasestorage.app",messagingSenderId:"568564931024",appId:"1:568564931024:web:0e630ba46040c6cbf781d5"};
+firebase.initializeApp(firebaseConfig);
+const dbPesan=firebase.database().ref('chat_pesan'),dbDaftar=firebase.database().ref('daftar_member');
+const ID_ADMIN=atob('QWJhZGUxMjM='),SANDI_ADMIN=atob('a2Vqb3JhMTIz');
+let idPilihSaatIni=null,namaSaatIni='',pantauanPesan=null,pantauanStatus=null,pantauanJumlah=null,waktuTungguAdmin;
+
+document.addEventListener('DOMContentLoaded',()=>{
+  if(localStorage.getItem('simpan_admin_toko')==='ya'){document.getElementById('idAdmin').value=localStorage.getItem('id_admin_tersimpan')||'';document.getElementById('passAdmin').value=localStorage.getItem('sandi_admin_tersimpan')||'';}
+  document.addEventListener('click',e=>{if(!e.target.closest('.kirim-pesan'))document.getElementById('menuAdmin').classList.remove('aktif')});
+  ['inputGaleri','inputKamera','inputVideo'].forEach(id=>document.getElementById(id).addEventListener('change',prosesFileAdmin));
+});
+
+function cekMasuk(){
+  let id=document.getElementById('idAdmin').value.trim(),sandi=document.getElementById('passAdmin').value;
+  if(id===ID_ADMIN&&sandi===SANDI_ADMIN){
+    document.getElementById('simpanAkun').checked?(localStorage.setItem('simpan_admin_toko','ya'),localStorage.setItem('id_admin_tersimpan',id),localStorage.setItem('sandi_admin_tersimpan',sandi)):(localStorage.removeItem('simpan_admin_toko'),localStorage.removeItem('id_admin_tersimpan'),localStorage.removeItem('sandi_admin_tersimpan'));
+    document.getElementById('formLogin').style.display='none';document.getElementById('kotakAdmin').classList.add('aktif');
+    ambilDaftarMember();
+    pantauJumlahBaru();
+  }else alert('❌ ID Admin atau Kata Sandi salah!');
+}
+
+function keluar(){
+  if(pantauanPesan)pantauanPesan.off();pantauanPesan=null;
+  if(pantauanStatus)pantauanStatus.off();pantauanStatus=null;
+  if(pantauanJumlah)pantauanJumlah.off();pantauanJumlah=null;
+  if(idPilihSaatIni)dbDaftar.child(idPilihSaatIni).update({adminSedangMengetik:false});
+  idPilihSaatIni=null;namaSaatIni='';document.getElementById('kotakAdmin').classList.remove('aktif');document.getElementById('formLogin').style.display='block';
+  document.getElementById('idAdmin').value='';document.getElementById('passAdmin').value='';
+}
+
+function pantauJumlahBaru(){
+  pantauanJumlah=dbPesan.orderByChild('dibaca').equalTo(false).on('value',d=>{
+    let jml=d.numChildren();
+    document.getElementById('jmlBaru').textContent=jml>0?jml:'0';
+  });
+}
+
+function ambilDaftarMember(){
+  dbDaftar.on('value',data=>{
+    let daftar=document.getElementById('listMember');daftar.innerHTML='';
+    data.forEach(item=>{
+      let m=item.val(),el=document.createElement('div');el.className='isi-member';
+      let st=m.online===true?'<span class="ket-online">● Online</span>':m.terakhirDilihat?`<span class="ket-terakhir">Terlihat: ${new Date(m.terakhirDilihat).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</span>`:'<span class="ket-terakhir">-</span>';
+      el.innerHTML=`<div><div class="nama-member">${m.nama||'Member Baru'}</div><div class="id-member">ID: ${item.key} | Terakhir: ${m.terakhir||'-'}</div></div>${st}`;
+      el.onclick=()=>{idPilihSaatIni=item.key;namaSaatIni=m.nama||'Member Baru';document.getElementById('namaPilih').textContent=`| ${namaSaatIni}`;tutupDaftar();muatSemuaPesan();pantauStatusMember()};
+      daftar.appendChild(el);
+    });
+  });
+}
+
+function pantauStatusMember(){
+  if(pantauanStatus)pantauanStatus.off();pantauanStatus=null;
+  pantauanStatus=dbDaftar.child(idPilihSaatIni).on('value',data=>{
+    let m=data.val(),elS=document.getElementById('statusMember'),elK=document.getElementById('sedangMengetikMember'),elA=document.getElementById('adminSedangMengetik');
+    elA.style.display='none';elK.style.display='none';
+    m.sedangMengetik?(elK.style.display='block',elS.style.display='block'):(m.online===true?(elS.textContent='● Online',elS.style.color='#25d366'):m.terakhirDilihat?(elS.textContent=`Terlihat: ${new Date(m.terakhirDilihat).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}`,elS.style.color='#ddd'):elS.textContent='');
+  });
+}
+
+function ubahLinkJadiBisaKlik(t){return t.replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}
+
+function muatSemuaPesan(){
+  if(pantauanPesan){pantauanPesan.off();pantauanPesan=null}
+  document.getElementById('areaPesan').innerHTML='';
+  dbPesan.orderByChild('idPengirim').equalTo(idPilihSaatIni).once('value',d=>{
+    d.forEach(i=>{tampilPesan(i.val());dbPesan.child(i.key).update({dibaca:true})});
+    pantauanPesan=dbPesan.orderByChild('idPengirim').equalTo(idPilihSaatIni).on('child_added',i=>{tampilPesan(i.val());i.val().dari==='member'&&dbPesan.child(i.key).update({dibaca:true})});
+  });
+}
+
+function tampilPesan(d){
+  let el=document.createElement('div');el.className=d.dari==='admin'?'pesan-admin':'pesan-member';
+  el.innerHTML=d.teks?ubahLinkJadiBisaKlik(d.teks):d.gambar?`<img src="${d.gambar}" class="pesan-gambar">`:`<video controls class="pesan-video" src="${d.video}" download="${Date.now()}.mp4"></video>`;
+  el.innerHTML+=`<div class="waktu-pesan">${new Date(d.waktu).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</div>`;
+  document.getElementById('areaPesan').appendChild(el);
+  document.getElementById('areaPesan').scrollTop=document.getElementById('areaPesan').scrollHeight;
+}
+
+function lagiMengetikAdmin(){
+  clearTimeout(waktuTungguAdmin);
+  if(idPilihSaatIni){
+    dbDaftar.child(idPilihSaatIni).update({adminSedangMengetik:true});
+    document.getElementById('adminSedangMengetik').style.display='block';
+  }
+  waktuTungguAdmin=setTimeout(()=>{
+    if(idPilihSaatIni){
+      dbDaftar.child(idPilihSaatIni).update({adminSedangMengetik:false});
+      document.getElementById('adminSedangMengetik').style.display='none';
+    }
+  },1200);
+}
+function berhentiMengetikAdmin(){
+  clearTimeout(waktuTungguAdmin);
+  waktuTungguAdmin=setTimeout(()=>{
+    if(idPilihSaatIni){
+      dbDaftar.child(idPilihSaatIni).update({adminSedangMengetik:false});
+      document.getElementById('adminSedangMengetik').style.display='none';
+    }
+  },800);
+}
+
+function kirimBalasan(){
+  let t=document.getElementById('inputBalasan').value.trim();
+  if(!t||!idPilihSaatIni)return alert('Pilih member terlebih dahulu');
+  dbDaftar.child(idPilihSaatIni).update({adminSedangMengetik:false});
+  document.getElementById('adminSedangMengetik').style.display='none';
+  dbPesan.push({teks:t,dari:'admin',untuk:idPilihSaatIni,idPengirim:idPilihSaatIni,waktu:Date.now(),dibaca:true});
+  dbDaftar.child(idPilihSaatIni).update({terakhir:t,waktu:Date.now()});document.getElementById('inputBalasan').value='';
+}
+
+function prosesFileAdmin(e){
+  let f=e.target.files[0];if(!f||!idPilihSaatIni)return alert('Pilih member dulu');
+  dbDaftar.child(idPilihSaatIni).update({adminSedangMengetik:false});
+  document.getElementById('adminSedangMengetik').style.display='none';
+  let r=new FileReader();r.onload=h=>{let d=h.target.result,j=f.type.startsWith('image')?'gambar':'video';dbPesan.push({[j]:d,dari:'admin',untuk:idPilihSaatIni,idPengirim:idPilihSaatIni,waktu:Date.now(),dibaca:true});dbDaftar.child(idPilihSaatIni).update({terakhir:'[Media]',waktu:Date.now()})};r.readAsDataURL(f);e.target.value='';
+}
+
+function bukaProfil(){if(!idPilihSaatIni)return alert('Pilih member dulu');document.getElementById('ubahNamaMember').value=namaSaatIni;document.getElementById('profilKotak').classList.add('aktif')}
+function simpanNama(){let n=document.getElementById('ubahNamaMember').value.trim();if(!n)return alert('Nama tidak boleh kosong');dbDaftar.child(idPilihSaatIni).update({nama:n});namaSaatIni=n;document.getElementById('namaPilih').textContent=`| ${n}`;alert('✅ Nama berhasil diubah!');tutupProfil()}
+function tutupProfil(){document.getElementById('profilKotak').classList.remove('aktif')}
+
+function bukaRiwayat(){
+  if(!idPilihSaatIni)return alert('Pilih member dulu');
+  let w=document.getElementById('isiRiwayat');w.innerHTML='';
+  let tE=document.createElement('div');tE.className='grup-riwayat';tE.innerHTML='<div class="judul-riwayat">💬 Semua Pesan Teks</div>';
+  let fE=document.createElement('div');fE.className='grup-riwayat';fE.innerHTML='<div class="judul-riwayat">🖼️ Semua Foto</div>';
+  let vE=document.createElement('div');vE.className='grup-riwayat';vE.innerHTML='<div class="judul-riwayat">🎥 Semua Video</div>';
+  dbPesan.orderByChild('idPengirim').equalTo(idPilihSaatIni).once('value',d=>{
+    d.exists()?d.forEach(i=>{
+      let x=i.val(),j=new Date(x.waktu).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),p=x.dari==='admin'?'Admin':'Member',b;
+      x.teks?(b=document.createElement('div'),b.className='item-riwayat',b.textContent=`[${j}] ${p}: ${x.teks}`,tE.appendChild(b)):x.gambar?(b=document.createElement('div'),b.className='item-riwayat',b.innerHTML=`[${j}] ${p}: <a href="${x.gambar}" target="_blank">Buka Foto</a>`,fE.appendChild(b)):(b=document.createElement('div'),b.className='item-riwayat',b.innerHTML=`[${j}] ${p}: <a href="${x.video}" target="_blank">Buka Video</a>`,vE.appendChild(b));
+    }):w.innerHTML='<div style="text-align:center;color:#666;font-size:13px">Belum ada riwayat</div>';
+    d.exists()&&(w.appendChild(tE),w.appendChild(fE),w.appendChild(vE));
+    document.getElementById('riwayatKotak').classList.add('aktif');
+  });
+}
+function tutupRiwayat(){document.getElementById('riwayatKotak').classList.remove('aktif')}
+function jikaEnter(e){if(e.key==='Enter')kirimBalasan()}
+function bukaDaftar(){document.getElementById('daftarKotak').classList.add('aktif')}
+function tutupDaftar(){document.getElementById('daftarKotak').classList.remove('aktif')}
+</script>
+</body>
+</html>
